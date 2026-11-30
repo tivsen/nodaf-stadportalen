@@ -35,10 +35,9 @@
         <div class="page-head"><div><div class="eyebrow">SKURMASKIN</div><h1>Rapportera körning</h1><p>Välj objekt, utförare och datum för rapporten.</p></div><div class="date-pill" id="today"></div></div>
         <div class="report-grid"><div class="panel report-panel">
           <form id="report-form"><label for="object">Objekt <span>*</span></label><select id="object" required></select><label for="employee">Utförd av <span>*</span></label><select id="employee" required></select>
-          <label for="report-date">Datum för körningen <span>*</span></label><input id="report-date" type="date" required><small class="report-hint">Välj dagens datum eller en tidigare dag om du rapporterar i efterhand.</small>
+          <label for="report-date">Datum för körningen <span>*</span></label><input id="report-date" type="date" required>
           <label for="report-result">Vad vill du rapportera? <span>*</span></label><select id="report-result"><option value="done">Utförd körning</option><option value="not_done">Ej utförd körning</option></select>
           <label class="checkline" id="extra-choice"><input type="checkbox" id="extra"><span><strong>Registrera som extra körning</strong><small>Utöver schemat – påverkar inte planerade körningar.</small></span></label>
-          <div id="report-slot-hint" class="report-slot-hint" role="status"></div>
           <label for="comment">Kommentar <em id="comment-optional">Valfritt</em></label><textarea id="comment" rows="3" placeholder="Exempel: Extra rengöring efter evenemang..."></textarea>
           <button class="primary submit" type="submit" id="report-submit">Registrera körning</button></form>
         </div><div class="right-stack"><div class="panel next-panel"><div class="panel-title">Objektets veckoschema</div><h3 id="schedule-object">–</h3><div class="day-grid" id="schedule-days"></div><div class="rule"></div><div class="schedule-foot"><span>Kommande schematillfälle</span><strong id="next-slot">–</strong></div></div><div class="panel recent-panel"><div class="panel-title">Senaste registreringar</div><div id="recent-list"></div></div></div></div>

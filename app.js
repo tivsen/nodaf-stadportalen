@@ -73,20 +73,12 @@ const startWeek=d=>add(d,-dow(d));
   function notify(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.classList.remove('show'),3600);}
   function options(){let selected=$('object').value;let employee=$('employee').value;$('object').innerHTML='<option value="">Välj objekt</option>'+sortedObjects().map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');if(obj(selected))$('object').value=selected;$('employee').innerHTML='<option value="">Välj ditt namn</option>'+sortedStaff().map(s=>`<option>${esc(s)}</option>`).join('');if(state.staff.includes(employee))$('employee').value=employee;$('history-object').innerHTML='<option value="">Alla objekt</option>'+sortedObjects().map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');}
   function updateReportForm(){
-    const o=obj($('object').value),date=$('report-date').value,notDone=$('report-result').value==='not_done';
+    const notDone=$('report-result').value==='not_done';
     $('extra-choice').hidden=notDone;if(notDone)$('extra').checked=false;
     $('comment').required=notDone;
     $('comment-optional').textContent=notDone?'Obligatoriskt':'Valfritt';
     $('comment').placeholder=notDone?'Beskriv varför skurmaskinen inte kördes...':'Exempel: Extra rengöring efter evenemang...';
     $('report-submit').textContent=notDone?'Registrera ej utförd':'Registrera körning';
-    const hint=$('report-slot-hint');hint.classList.toggle('warning',notDone);
-    if(!o||!date){hint.textContent='Välj objekt och datum för att se schematillfället.';return;}
-    if(date<earliestReportDate()){hint.textContent='Du kan rapportera högst 90 dagar bakåt.';return;}
-    if(date>ymd(today())){hint.textContent='Framtida datum kan inte rapporteras.';return;}
-    const own=o.days.includes(dow(parse(date)));
-    if(notDone)hint.textContent=own?'Det schemalagda tillfället markeras som ej utfört. Kommentaren sparas i historiken.':'Välj en av objektets schemalagda veckodagar för ej utförd körning.';
-    else if($('extra').checked)hint.textContent='Denna körning registreras som extra.';
-    else hint.textContent=own?'Körningen registreras på valt datum. Äldre missade dagar förblir missade.':'Körningen syns som utförd på valt datum. Ett äldre missat schematillfälle förblir missat.';
   }
   function reportView(){const id=$('object').value;const o=obj(id);updateReportForm();if(!o)return;
     $('schedule-object').textContent=o.name;$('schedule-days').innerHTML=DAYS.map((d,i)=>`<div class="day ${o.days.includes(i)?'selected':''}">${d}</div>`).join('');let next=null;for(let i=0;i<15;i++){const d=add(today(),i);if(o.days.includes(dow(d))){next=d;break;}}$('next-slot').textContent=next?`${DAYS[dow(next)]} ${shortDate.format(next)}`:'Inga schemadagar';
