@@ -34,7 +34,7 @@
     }
   }
 
-  const mapRecord = r => ({ id: r.id, objectId: r.object_id, employee: r.employee, at: r.at, kind: r.kind, slot: r.slot, comment: r.comment || '', void: r.void });
+  const mapRecord = r => ({ id: r.id, objectId: r.object_id, employee: r.employee, at: r.at, kind: r.kind, isExtra: r.kind === 'extra', result: r.kind === 'not_done' ? 'not_done' : 'done', slot: r.slot, comment: r.comment || '', void: r.void, reportedAt: r.created_at });
   const query = (table, params, accessToken) => request(`/rest/v1/${table}?${params}`, { token: accessToken });
   async function bootstrap(admin) {
     const accessToken = admin ? await token() : null;
@@ -44,7 +44,7 @@
       query('cleaning_config', 'select=anchor&id=eq.true', accessToken),
       query('cleaning_messages', 'select=id,title,body,expires_on,created_at&order=created_at.desc', accessToken)
     ]);
-    const records = admin ? (await query('cleaning_records', 'select=id,object_id,employee,at,kind,slot,comment,void&order=at.desc', accessToken)).map(mapRecord) : [];
+    const records = admin ? (await query('cleaning_records', 'select=id,object_id,employee,at,kind,slot,comment,void,created_at&order=at.desc', accessToken)).map(mapRecord) : [];
     return { objects, staff: staff.map(x => x.name), messages, records, audit: [], anchor: config[0]?.anchor || '2026-11-23' };
   }
 
@@ -85,7 +85,7 @@
       session = null; localStorage.removeItem(sessionKey); return {};
     }
     if (path === '/api/report') {
-      return request('/rest/v1/rpc/cleaning_report_run', { method: 'POST', body: { p_object_id: data.objectId, p_employee: data.employee, p_extra: Boolean(data.extra), p_comment: data.comment || '' } });
+      return request('/rest/v1/rpc/cleaning_report_entry', { method: 'POST', body: { p_object_id: data.objectId, p_employee: data.employee, p_date: data.date, p_result: data.result || 'done', p_extra: Boolean(data.extra), p_comment: data.comment || '' } });
     }
     if (path === '/api/admin/object') {
       const object = { name: data.name, days: data.days, location: data.location };
@@ -111,7 +111,8 @@
       return adminWrite('cleaning_messages', 'DELETE', undefined, `id=eq.${encodeURIComponent(data.id)}`);
     }
     if (path === '/api/admin/record') {
-      const row = { object_id: data.objectId, employee: data.employee, at: data.at, kind: data.extra ? 'extra' : 'ordinary', slot: null, comment: data.comment || '', void: Boolean(data.void) };
+      const notDone = data.result === 'not_done';
+      const row = { object_id: data.objectId, employee: data.employee, at: data.at, kind: notDone ? 'not_done' : data.extra ? 'extra' : 'ordinary', slot: notDone ? data.slot || data.at.slice(0, 10) : null, comment: data.comment || '', void: Boolean(data.void) };
       if (data.id) return adminWrite('cleaning_records', 'PATCH', row, `id=eq.${encodeURIComponent(data.id)}`);
       return adminWrite('cleaning_records', 'POST', row);
     }
