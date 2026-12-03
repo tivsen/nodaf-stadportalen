@@ -2,6 +2,7 @@
   'use strict';
   const KEY='stadportalen-demo-objects-v2';
   const DAYS=['Mån','Tis','Ons','Tor','Fre','Lör','Sön'];
+  const WEEKDAY_NAMES=['Måndag','Tisdag','Onsdag','Torsdag','Fredag','Lördag','Söndag'];
   const longDate=new Intl.DateTimeFormat('sv-SE',{day:'numeric',month:'long',year:'numeric'});
   const shortDate=new Intl.DateTimeFormat('sv-SE',{day:'numeric',month:'short'});
   const dateTime=new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeStyle:'short'});
@@ -113,6 +114,7 @@ const startWeek=d=>add(d,-dow(d));
   function overviewWeekCalendar(week=overviewWeek,objectId=null){
     const objects=objectId?[obj(objectId)].filter(Boolean):filteredObjects(),ids=new Set(objects.map(o=>o.id));
     const priority={green:0,blue:1,red:2,amber:3};
+    const todayKey=ymd(today());
     return Array.from({length:5},(_,i)=>{
       const day=add(week,i),key=ymd(day);
       const reports=activeRecords().filter(r=>ids.has(r.objectId)&&ymd(new Date(r.at))===key);
@@ -121,19 +123,25 @@ const startWeek=d=>add(d,-dow(d));
         if(!o.days.includes(dow(day))||key<state.anchor)continue;
         const hasDone=reports.some(r=>r.objectId===o.id&&r.kind!=='extra'&&r.kind!=='not_done');
         const hasNotDone=reports.some(r=>r.objectId===o.id&&r.kind==='not_done');
-        if(!hasDone&&!hasNotDone)entries.push({color:'amber',name:o.name,detail:key>ymd(today())?'Planerad':'Saknar utförd körning',time:''});
+        if(!hasDone&&!hasNotDone)entries.push({color:'amber',name:o.name,detail:key>todayKey?'Planerad':'Saknar utförd körning',time:''});
       }
       entries.sort((a,b)=>priority[a.color]-priority[b.color]||swedishNames.compare(a.name,b.name)||a.time.localeCompare(b.time));
-      return '<section class="week-day" aria-label="'+DAYS[i]+' '+key+'"><header><strong>'+DAYS[i]+'</strong><span>'+shortDate.format(day)+'</span></header><div class="week-entries">'+
+      const name=WEEKDAY_NAMES[dow(day)],isToday=key===todayKey;
+      return `<section class="week-day${isToday?' today':''}" aria-label="${name} ${key}"${isToday?' aria-current="date"':''}><header><strong>${name}</strong><span>${shortDate.format(day)}</span></header><div class="week-entries">`+
         (entries.map(e=>'<div class="week-entry '+e.color+'" title="'+esc(e.detail)+'"><strong>'+esc(e.name)+'</strong><small>'+esc(e.detail)+'</small></div>').join('')||'<p class="week-empty">Inga körningar</p>')+
         '</div></section>';
     }).join('');
   }
-  function renderCalendars(){$('month-label').textContent='Vecka '+weekNumber(overviewWeek)+' · '+fmt(ymd(overviewWeek))+'–'+fmt(ymd(add(overviewWeek,4)));$('overview-calendar').innerHTML=overviewWeekCalendar();$('detail-month-label').textContent='Vecka '+weekNumber(detailWeek)+' · '+fmt(ymd(detailWeek))+'–'+fmt(ymd(add(detailWeek,4)));$('detail-calendar').innerHTML=overviewWeekCalendar(detailWeek,selectedObject);}
+  function renderCalendars(){
+    $('month-label').textContent='Vecka '+weekNumber(overviewWeek);
+    $('overview-calendar').innerHTML=overviewWeekCalendar();
+    $('detail-month-label').textContent='Vecka '+weekNumber(detailWeek);
+    $('detail-calendar').innerHTML=overviewWeekCalendar(detailWeek,selectedObject);
+  }
   function detail(){const o=obj(selectedObject);if(!o)return;const w=weekly(o.id),records=activeRecords().filter(r=>r.objectId===o.id).sort((a,b)=>b.at.localeCompare(a.at));$('detail-name').textContent=o.name;$('detail-subtitle').textContent='Schemalagt: '+(o.days.map(i=>DAYS[i]).join(', ')||'Inga dagar');$('detail-stats').innerHTML=[['Denna vecka',`${w.done} / ${w.total}`,'Schematillfällen'],['Schematillfällen',`${w.done} / ${w.total}`,'Denna vecka'],['Extra körningar',records.filter(r=>r.kind==='extra').length,'Under demo-perioden']].map(([l,n,s])=>`<div class="panel stat"><div class="stat-label">${l}</div><div class="stat-number">${n}</div><small>${s}</small></div>`).join('');$('detail-history').innerHTML=records.slice(0,12).map(r=>`<div class="detail-history-row"><div><strong>${datetime(r.at)}</strong> · ${esc(r.employee)}</div><div>${badge(r.kind)}${r.kind==='not_done'?'<small>'+esc(r.comment)+'</small>':''}</div></div>`).join('')||'<p class="empty">Inga körningar registrerade.</p>';renderCalendars();}
   function dashboard(){const allowed=new Set(filteredObjects().map(o=>o.id));const active=activeRecords().filter(r=>allowed.has(r.objectId));const week=startWeek(today()),nextWeek=add(week,7);const extrasThisWeek=active.filter(r=>r.kind==='extra'&&new Date(r.at)>=week&&new Date(r.at)<nextWeek).length;const w=weekly();const townRows=['Älvdalen','Särna','Idre'].map(place=>{const objects=sortedObjects().filter(o=>o.location===place);const counts=objects.map(o=>weekly(o.id));const done=counts.reduce((n,c)=>n+c.done,0),total=counts.reduce((n,c)=>n+c.total,0);const ids=new Set(objects.map(o=>o.id));const extra=active.filter(r=>r.kind==='extra'&&ids.has(r.objectId)&&new Date(r.at)>=week&&new Date(r.at)<nextWeek).length;return `<div class="town-row"><span>${place}</span><strong>${done} / ${total}</strong><span class="town-extra">Extra: <strong>${extra}</strong></span></div>`;}).join('');const unassigned=sortedObjects().some(o=>!o.location);const placeMarkup=`<div class="town-breakdown">${townRows}</div>${unassigned?'<small class="town-note">Objekt utan ort ingår i totalsiffran. Extrakörningar utan ort: '+active.filter(r=>r.kind==='extra'&&!obj(r.objectId)?.location&&new Date(r.at)>=week&&new Date(r.at)<nextWeek).length+'</small>':''}<div class="town-total-extra">Totalt extra denna vecka: <strong>${extrasThisWeek}</strong></div>`;
-    $('stats').innerHTML=`<div class="panel stat"><div class="stat-label">Utförda / schemalagda</div><div class="stat-number good">${w.done} / ${w.total}</div><small>Denna vecka · ordinarie körningar</small>${placeMarkup}<div class="progress stat-progress" role="progressbar" aria-label="Andel utförda schemalagda körningar" aria-valuenow="${w.done}" aria-valuemin="0" aria-valuemax="${w.total}"><span style="width:${w.total?100*w.done/w.total:0}%"></span></div></div>`;$('object-count').textContent=filteredObjects().length+' objekt';$('weekly-fraction').textContent=`${w.done} av ${w.total}`;$('weekly-label').textContent=`Vecka ${weekNumber(today())} · måndag–söndag`;$('weekly-progress').style.width=(w.total?100*w.done/w.total:0)+'%';$('weekly-detail').textContent=`${w.pending} planerade körningar återstår denna vecka. Extra körningar räknas inte mot veckomålet.`;
-    $('object-rows').innerHTML=sortedObjects().map(o=>{const r=active.filter(x=>x.objectId===o.id).sort((a,b)=>b.at.localeCompare(a.at))[0];const c=computed[o.id];const weekMissing=c.missing.filter(s=>s>=ymd(startWeek(today())));const past=weekMissing.filter(s=>s<ymd(today())).length;const due=weekMissing.includes(ymd(today()));const status=past?'<span class="badge danger">Försenad</span>':due?'<span class="badge warn">Ska köras idag</span>':'<span class="badge">I tid</span>';return `<tr><td><button class="object-link" data-detail="${esc(o.id)}">${esc(o.name)}</button></td><td>${o.days.map(i=>DAYS[i]).join(', ')||'Inga dagar'}</td><td>${r?datetime(r.at):'Ingen registrering'}</td><td>${weekMissing.length}</td><td>${status}</td><td><button class="row-action" data-detail="${esc(o.id)}">Visa kalender</button></td></tr>`;}).join('');detail();renderCalendars();
+    $('stats').innerHTML=`<div class="panel stat"><div class="stat-label">Utförda / schemalagda</div><div class="stat-number good">${w.done} / ${w.total}</div><small>Denna vecka · ordinarie körningar</small>${placeMarkup}<div class="progress stat-progress" role="progressbar" aria-label="Andel utförda schemalagda körningar" aria-valuenow="${w.done}" aria-valuemin="0" aria-valuemax="${w.total}"><span style="width:${w.total?100*w.done/w.total:0}%"></span></div></div>`;$('weekly-fraction').textContent=`${w.done} av ${w.total}`;$('weekly-label').textContent=`Vecka ${weekNumber(today())} · måndag–söndag`;$('weekly-progress').style.width=(w.total?100*w.done/w.total:0)+'%';$('weekly-detail').textContent=`${w.pending} planerade körningar återstår denna vecka. Extra körningar räknas inte mot veckomålet.`;
+    renderCalendars();
   }
   function weekNumber(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));x.setUTCDate(x.getUTCDate()+4-(x.getUTCDay()||7));const yearStart=new Date(Date.UTC(x.getUTCFullYear(),0,1));return Math.ceil((((x-yearStart)/86400000)+1)/7);}
   function history(){const oid=$('history-object').value,type=$('history-type').value;const arr=state.records.filter(r=>(!oid||r.objectId===oid)&&(!type||r.kind===type)).sort((a,b)=>b.at.localeCompare(a.at));$('history-rows').innerHTML=arr.map(r=>`<tr><td>${datetime(r.at)}${r.void?' <small>(makulerad)</small>':''}${r.reportedAt?'<br><small>Rapporterad '+datetime(r.reportedAt)+'</small>':''}</td><td><strong>${esc(obj(r.objectId)?.name||'Borttaget objekt')}</strong></td><td>${esc(r.employee)}</td><td>${r.void?badge('void'):badge(r.kind)}${r.slot&&r.kind==='late'?`<br><small>Gäller ${fmt(r.slot)}</small>`:''}</td><td title="${esc(r.comment)}">${esc((r.comment||'–').slice(0,90))}</td><td><div class="history-actions"><button class="row-action" data-edit="${esc(r.id)}">Ändra</button>${r.void?'':`<button class="danger-button" data-void-record="${esc(r.id)}">Ta bort</button>`}</div></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Inga körningar matchar filtret.</td></tr>';
@@ -167,9 +175,11 @@ const startWeek=d=>add(d,-dow(d));
     if(remove&&confirm('Ta bort meddelandet?'))await saveAdmin('/api/admin/delete-message',{id:remove.dataset.removeMessage});
   };
   const refresh=()=>{computed=compute();persist();options();reportView();dashboard();history();settings();renderMessages();};
-  function show(view){if(['dashboard','object-detail','history','settings'].includes(view)&&!isSupervisor){notify('Logga in som arbetsledare för att öppna denna sida.');view='profile';}document.body.classList.toggle('home-mode',view==='home');document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id===view));document.querySelectorAll('[data-view]').forEach(e=>e.classList.toggle('active',e.dataset.view===view));document.title=({'home':'Städportalen','messages':'Viktiga meddelanden','profile':'Mina sidor','report':'Rapportera körning','dashboard':'Uppföljning','object-detail':'Objekt','history':'Körningshistorik','settings':'Inställningar'})[view]+' – NODAF';window.scrollTo({top:0,behavior:'smooth'});if(view==='messages')renderMessages(true);}
+  function show(view){if(['dashboard','object-detail','history','settings'].includes(view)&&!isSupervisor){notify('Logga in som arbetsledare för att öppna denna sida.');view='profile';}if(view==='dashboard'||view==='history'){
+      $(view==='dashboard'?'history-card':'history-page-card').append($('history-content'));
+    }
+    document.body.classList.toggle('home-mode',view==='home');document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id===view));document.querySelectorAll('[data-view]').forEach(e=>e.classList.toggle('active',e.dataset.view===view));document.title=({'home':'Städportalen','messages':'Viktiga meddelanden','profile':'Mina sidor','report':'Rapportera körning','dashboard':'Uppföljning','object-detail':'Objekt','history':'Körningshistorik','settings':'Inställningar'})[view]+' – NODAF';window.scrollTo({top:0,behavior:'smooth'});if(view==='messages')renderMessages(true);}
   document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
-  $('object-rows').addEventListener('click',e=>{const b=e.target.closest('[data-detail]');if(!b)return;selectedObject=b.dataset.detail;detailWeek=new Date(overviewWeek);detail();show('object-detail');});
   $('month-prev').onclick=()=>{overviewWeek=add(overviewWeek,-7);renderCalendars();};
   $('month-next').onclick=()=>{overviewWeek=add(overviewWeek,7);renderCalendars();};
   $('detail-prev').onclick=()=>{detailWeek=add(detailWeek,-7);detail();};

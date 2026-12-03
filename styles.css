@@ -26,7 +26,8 @@ body.home-mode .portal-body strong{max-width:100%;text-align:center}
 @media(max-width:800px){.portal-card .card-lock{top:5px;right:5px;width:20px;height:20px}.portal-card .card-lock svg{width:17px;height:17px}}
 .topbar.appbar,body.home-mode .topbar.appbar,.menu-drawer-head{background:#173b5a}
 /* NODAF:s gemensamma mörkblå toppfält. */
-.topbar.appbar,body.home-mode .topbar.appbar{background:#173653;box-shadow:0 1px 3px #0b253544}
+:root{--appbar-color:#173653}
+.topbar.appbar,body.home-mode .topbar.appbar{background:var(--appbar-color);box-shadow:0 1px 3px #0b253544}
 .appbar-action:hover,.appbar-action:focus-visible{background:#ffffff20}
 .page-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 /* Supervisor sign-in uses a full-page navigation to the platform identity provider. */
@@ -109,6 +110,9 @@ body.home-mode .portal-body strong{max-width:100%;text-align:center}
 .week-day>header{display:flex;align-items:center;justify-content:space-between;padding:11px 9px;border-bottom:1px solid #e1eae3;color:#264c3c;gap:5px}
 .week-day>header strong{font-size:13px}
 .week-day>header span{font-size:11px;color:#789181}
+.week-day.today{border-color:var(--appbar-color)}
+.week-day.today>header{background:var(--appbar-color);border-bottom-color:var(--appbar-color);color:#fff}
+.week-day.today>header span{color:inherit}
 .week-entries{padding:7px;display:grid;align-content:start;gap:6px;min-height:90px}
 .week-entry{display:flex;flex-direction:column;gap:3px;padding:8px;border-radius:6px;overflow-wrap:anywhere;border-left:4px solid transparent}
 .week-entry strong{font-size:11px;line-height:1.35}
