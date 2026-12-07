@@ -123,3 +123,5 @@ body.home-mode .portal-body strong{max-width:100%;text-align:center}
 .week-entry.amber{background:#fff1d9;color:#8b6428;border-color:#d6a147}
 .week-empty{font-size:11px;color:#81988a;margin:5px}
 @media(max-width:850px){.week-overview{grid-template-columns:1fr;gap:8px}.week-day>header{justify-content:flex-start;gap:12px}.week-entries{min-height:0}.week-entry{padding:10px 12px}.week-entry strong{font-size:13px}.week-entry small{font-size:11px}.town-row{gap:7px}.town-extra{min-width:58px}}
+
+.stat-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
